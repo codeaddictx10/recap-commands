@@ -1,0 +1,147 @@
+================================================================================
+  GREP — USE IT LIKE A PRO
+  Quick reference: type  recap grep   (add function below to ~/.zshrc)
+================================================================================
+
+BASIC SYNTAX
+------------
+  grep [OPTIONS] PATTERN [FILE...]
+  echo "text" | grep PATTERN
+
+  • PATTERN is a regex by default (basic or extended depending on -E/-G).
+  • If no FILE is given, grep reads stdin.
+  • Use quotes around PATTERN to avoid shell expansion: grep "foo" file
+
+
+FLAGS YOU'LL USE ALL THE TIME
+-----------------------------
+  -i, --ignore-case     Match case-insensitively
+  -r, -R, --recursive   Search directories recursively
+  -n, --line-number     Print line numbers
+  -l, --files-with-matches   Only print filenames that contain a match
+  -L, --files-without-match  Only print filenames with NO match
+  -c, --count           Count matches per file (not per line)
+  -v, --invert-match    Invert: show lines that do NOT match
+  -w, --word-regexp     Match whole words only (no substring)
+  -x, --line-regexp     Match whole line only
+  -E, --extended-regexp Use extended regex (|, +, ?, {}, () without backslash)
+  -F, --fixed-strings   Treat PATTERN as literal string (no regex)
+  -h, --no-filename     Don't print filename (when searching multiple files)
+  -H, --with-filename   Always print filename (default when multiple files)
+  -o, --only-matching   Print only the matched part of the line
+  -A N, --after-context=N   Print N lines after each match
+  -B N, --before-context=N  Print N lines before each match
+  -C N, --context=N     Print N lines before and after each match
+  --color=always        Color the match (often default as grep --color=auto)
+  -m N, --max-count=N   Stop after N matches per file
+  -e PATTERN            Specify pattern (useful for multiple patterns)
+  -f FILE               Read patterns from file (one per line)
+  --include=GLOB        Only search files matching GLOB (e.g. *.js)
+  --exclude=GLOB        Skip files matching GLOB
+  --exclude-dir=DIR     Skip directories (e.g. node_modules, .git)
+
+
+REGEX CHEAT SHEET (with -E for extended)
+----------------------------------------
+  .        any single character
+  *        zero or more of previous
+  +        one or more of previous (use -E)
+  ?        zero or one of previous (use -E)
+  ^        start of line
+  $        end of line
+  \b       word boundary
+  [abc]    any of a, b, c
+  [^abc]   any character except a, b, c
+  [a-z]    range
+  (a|b)    a or b (use -E)
+  \1, \2   backreference to group 1, 2
+  {n,m}    between n and m occurrences (use -E or escape: \{n,m\})
+
+  Without -E (basic regex): + ? | ( ) { } must be escaped: \+ \? \| \( \) \{ \}
+
+
+PRO EXAMPLES
+------------
+  # Find "error" case-insensitive, with line numbers
+  grep -in "error" *.log
+
+  # Find in all .ts files under current dir, show filename + line number
+  grep -rn "interface" --include="*.ts" .
+
+  # Whole word only (e.g. "user" but not "username")
+  grep -w "user" file.txt
+
+  # Lines that do NOT contain "debug"
+  grep -v "debug" file.txt
+
+  # Only the matching part (e.g. extract emails)
+  echo "contact: foo@bar.com" | grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+
+  # 2 lines before and after each match
+  grep -C 2 "TODO" src/**/*.ts
+
+  # List files that contain "TODO" (no line content)
+  grep -rl "TODO" .
+
+  # List files that don't contain "TODO"
+  grep -rL "TODO" .
+
+  # Multiple patterns (OR): match "error" OR "warning"
+  grep -E "error|warning" file.txt
+  # Or with -e:
+  grep -e "error" -e "warning" file.txt
+
+  # Literal string (no regex): search for "file.*name" as text
+  grep -F "file.*name" file.txt
+
+  # Skip binary files (default in many greps)
+  grep -a "text" file   # treat as text (--text)
+
+  # Limit to first 3 matches per file
+  grep -m 3 "pattern" file.txt
+
+  # Recursive, only in .js and .ts, exclude node_modules and .git
+  grep -rn "import" --include="*.js" --include="*.ts" --exclude-dir=node_modules --exclude-dir=.git .
+
+  # Patterns from a file (one pattern per line)
+  grep -Ef patterns.txt file.txt
+
+
+PIPING & COMBINING
+------------------
+  cat file | grep "x"           # grep reads stdin
+  ps aux | grep "[n]ode"        # trick: [n] avoids matching the grep line itself
+  grep "a" file | grep "b"      # lines containing both a and b
+  grep -E "a|b" file            # lines containing a or b
+
+
+PERFORMANCE TIPS
+----------------
+  • Use --include/--exclude to reduce files scanned.
+  • Use -m 1 when you only need to know "is it there?" (stops after first match).
+  • Prefer -F when you don't need regex (faster).
+  • For huge trees, consider ripgrep (rg) or ag for speed.
+
+
+ALIAS IDEAS
+-----------
+  alias g='grep -n'
+  alias gi='grep -in'
+  alias gr='grep -rn'
+  alias grl='grep -rln'
+
+
+RECAP — READ ANY COMMAND REFERENCE
+----------------------------------
+  Add this function to ~/.zshrc (one alias for all commands in ~/commands):
+
+    recap() { cat ~/commands/"$1".txt; }
+
+  Then:
+    recap grep   → shows this file
+    recap ls     → shows ~/commands/ls.txt (add that file when you create it)
+    recap sed    → shows ~/commands/sed.txt (etc.)
+
+  No need to change the function when you add new command files.
+
+================================================================================
